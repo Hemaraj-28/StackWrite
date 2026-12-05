@@ -1,63 +1,93 @@
-# Smart Undo/Redo System (Stacks, C)
+# StackWrite
 
-## Concept
-A stack is Last-In-First-Out: the last edit made is the first one undone.
-Two stacks are used (the Command pattern):
+**A smart undo/redo text editor powered by two stacks written in C.**
 
-| Action   | Stack effect                                   |
-|----------|------------------------------------------------|
-| New edit | push to UNDO, clear REDO                       |
-| Undo     | pop UNDO, apply the inverse, push to REDO      |
-| Redo     | pop REDO, apply again, push to UNDO            |
+Live demo: https://smart-undo-redo.onrender.com
+(The free server sleeps when idle, so the first load can take 50 seconds or more.)
 
-Each entry stores only the change `(pos, removed, inserted)`, not a full copy
-of the document. Insert, delete and replace are all this one operation.
+Built for the DSA Data Quest hackathon, topic *Stacks: Concepts and Applications*.
 
-## What makes it "smart"
-- Typing is grouped into words/pauses, so one undo removes a chunk, not a letter.
-- Bounded history (100 steps): a circular-array stack drops the oldest in O(1).
-- Live view of both stacks.
-- Version history: click any version to jump to it (repeated undo/redo).
-- Find and replace as a single undo step.
+## Problem
+People editing a document need to recover earlier versions of their work.
+Saving a full copy after every change wastes memory, so StackWrite stores only
+what changed.
 
-## Complexity
-Push, pop, peek: O(1). Applying an edit: O(n) in document length (memmove).
-History memory: proportional to the text changed in at most 100 operations.
+## Features
+- Undo and redo (buttons, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z)
+- Typing grouped by words and pauses, so one undo removes a chunk, not a letter
+- Version history with timestamps: click any version to jump to it
+- Live view of the undo and redo stacks
+- Find and replace all, undone in a single step
+- Light and dark themes, word and byte counts, download as `.txt`
+
+## How it works
+A stack is Last-In, First-Out: the latest edit is the first one undone.
+
+| Action   | Stack effect                                  |
+|----------|-----------------------------------------------|
+| New edit | Push to undo, clear redo                      |
+| Undo     | Pop from undo, reverse the edit, push to redo |
+| Redo     | Pop from redo, apply it again, push to undo   |
+
+Each entry stores the position, the removed text, the inserted text and the
+time. Insert, delete and replace all use this one structure.
+
+Each stack is a fixed array used as a circular buffer. History holds 100 steps;
+after that the oldest step is freed.
+
+| Operation              | Time cost                                  |
+|------------------------|--------------------------------------------|
+| Push, pop, peek        | O(1)                                       |
+| Edit, undo, redo       | O(n + m): document length and edit length  |
+| Jump across k versions | k undo or redo steps                       |
+| Clear redo             | At most 100 entries                        |
 
 ## Architecture
-Browser (HTML/JS) -> HTTP -> C server -> Editor -> two Stacks
+    Browser (HTML/CSS/JS) -> HTTP -> C server -> Editor -> Undo and Redo stacks
 
-| Method | Path       | Params               |
-|--------|------------|----------------------|
-| GET    | /api/state | sid                  |
-| POST   | /api/edit  | sid,pos,del,base; body = inserted text |
-| POST   | /api/undo  | sid                  |
-| POST   | /api/redo  | sid                  |
-| POST   | /api/jump  | sid,to (version number) |
+| Method | Path       | Parameters                                    |
+|--------|------------|-----------------------------------------------|
+| GET    | /api/state | sid                                           |
+| POST   | /api/edit  | sid, pos, del, base (body: inserted text)     |
+| POST   | /api/undo  | sid                                           |
+| POST   | /api/redo  | sid                                           |
+| POST   | /api/jump  | sid, to (version number)                      |
 
-## Run on Windows
-Double-click run.bat, or run this in the VS Code terminal. It rebuilds with GCC if installed, otherwise uses the included server.exe:
+Positions and lengths are in bytes (UTF-8).
 
-    .\\run.bat
+## Project structure
+    src/stack.c      bounded stack of edit operations
+    src/editor.c     edit, undo, redo and jump
+    src/server.c     small HTTP server and sessions
+    public/          web interface
+    tests/           editor tests
+    Dockerfile       container build
+    render.yaml      Render deployment settings
 
-Then open http://localhost:8080. Do not use Live Server: it cannot run the C backend.
+## Run locally
+The page needs the C server, so opening it with Live Server will not work.
 
-## Run on Linux, macOS or WSL
+Linux, macOS, WSL or GitHub Codespaces:
+
     make test
-    make run      # open http://localhost:8080
+    make run
 
-## Deploy (Render + Docker)
-1. Create a GitHub repository and push this folder:
-       git init && git add . && git commit -m "Smart undo/redo"
-       git branch -M main
-       git remote add origin <your-repo-url> && git push -u origin main
-2. On render.com: New > Blueprint, select the repository, apply.
-3. Open the URL Render gives you.
+Windows with GCC (MinGW-w64):
+
+    .\run.bat
+
+Then open http://localhost:8080.
+
+## Deploy
+1. Push this repository to GitHub.
+2. On Render, choose **New > Blueprint** and select the repository.
+3. Apply. Render builds the `Dockerfile` and gives you a public URL.
 
 ## Limitations
-- State is in memory: it is lost on server restart, and closing the tab starts a new document.
-- 16 KB per document, 64 sessions (least recently used is recycled).
-- Single-threaded demo server, not meant for production traffic.
+- History is kept in memory and is lost when the server restarts.
+- Closing the tab starts a new document.
+- 16 KB per document and 64 sessions (the least recently used is recycled).
+- The server handles one request at a time; it is built for demonstration.
 
-## Possible extensions
-Saving to disk, branching history (undo tree), collaborative editing.
+## Future work
+Permanent storage, branching history (undo tree) and collaborative editing.

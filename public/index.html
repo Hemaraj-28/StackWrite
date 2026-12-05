@@ -62,7 +62,7 @@
     <input id="with" placeholder="Replace with" aria-label="Replace with">
     <button id="replace">Replace all</button>
    </div>
-   <textarea id="doc" aria-label="Document" placeholder="Start typing..." spellcheck="false" disabled></textarea>
+   <textarea id="doc" aria-label="Document" placeholder="Start typing. Each word or pause is saved as one step you can undo." spellcheck="false" disabled></textarea>
    <div class="foot"><span id="status" role="alert"></span><span id="count"></span></div>
   </div>
   <div class="card">
@@ -135,11 +135,11 @@ function render(state) {
     const label = op ? `Version ${n} | ${time(op)}${n === now ? ' | CURRENT' : n > now ? ' | undone' : ''}`
                      : `Starting point${now ? '' : ' | CURRENT'}`;
     const btn = el('button', { disabled: n === now }, el('small', { textContent: label }),
-                   op ? `${kind(op)} ${what(op)}` : 'Before the changes above');
+                   op ? `${kind(op)} ${what(op)}` : 'Oldest version you can return to');
     btn.onclick = () => history(`jump?to=${n}`);
     rows.push(el('li', { className: n === now ? 'now' : n > now ? 'future' : '' }, btn));
   }
-  $('hist').replaceChildren(...(ops.length ? rows : [empty('No changes yet. Start typing.')]));
+  $('hist').replaceChildren(...(ops.length ? rows : [empty('No history yet. Your changes will appear here.')]));
   $('undo').disabled = !state.undo.length && doc.value === server;
   $('redo').disabled = !state.redo.length;
   count();
@@ -260,7 +260,7 @@ async function start() {
     doc.focus();
   } catch {
     online(false);
-    $('banner').textContent = 'This page needs the C server. Live Server cannot run it. In the project folder, run run.bat (Windows) or "make run" (Linux/macOS), then open http://localhost:8080';
+    $('banner').textContent = 'Cannot reach the C server. If you are using the live site, wait a minute and refresh. If you are running it locally, start it with "make run" or run.bat and open http://localhost:8080 (Live Server will not work).';
   }
 }
 start();
