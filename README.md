@@ -37,11 +37,11 @@ Double-click run.bat, or run this in the VS Code terminal. It rebuilds with GCC 
 
     .\\run.bat
 
-Then open http://localhost:8080. Do not use Live Server: it cannot run the C backend.
+Then open https://smart-undo-redo.onrender.com. Do not use Live Server: it cannot run the C backend.
 
 ## Run on Linux, macOS or WSL
     make test
-    make run      # open http://localhost:8080
+    make run      # open https://smart-undo-redo.onrender.com
 
 ## Deploy (Render + Docker)
 1. Create a GitHub repository and push this folder:
