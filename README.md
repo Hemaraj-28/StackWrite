@@ -17,6 +17,8 @@ of the document. Insert, delete and replace are all this one operation.
 - Typing is grouped into words/pauses, so one undo removes a chunk, not a letter.
 - Bounded history (100 steps): a circular-array stack drops the oldest in O(1).
 - Live view of both stacks.
+- Version history: click any version to jump to it (repeated undo/redo).
+- Find and replace as a single undo step.
 
 ## Complexity
 Push, pop, peek: O(1). Applying an edit: O(n) in document length (memmove).
@@ -31,17 +33,18 @@ Browser (HTML/JS) -> HTTP -> C server -> Editor -> two Stacks
 | POST   | /api/edit  | sid,pos,del,base; body = inserted text |
 | POST   | /api/undo  | sid                  |
 | POST   | /api/redo  | sid                  |
+| POST   | /api/jump  | sid,to (version number) |
 
 ## Run on Windows
 Double-click run.bat, or run this in the VS Code terminal. It rebuilds with GCC if installed, otherwise uses the included server.exe:
 
     .\\run.bat
 
-Then open https://smart-undo-redo.onrender.com. Do not use Live Server: it cannot run the C backend.
+Then open http://localhost:8080. Do not use Live Server: it cannot run the C backend.
 
 ## Run on Linux, macOS or WSL
     make test
-    make run      # open https://smart-undo-redo.onrender.com
+    make run      # open http://localhost:8080
 
 ## Deploy (Render + Docker)
 1. Create a GitHub repository and push this folder:

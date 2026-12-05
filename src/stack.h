@@ -9,6 +9,7 @@ typedef struct {
     size_t pos;
     char *removed;
     char *inserted;
+    long when;   /* Unix time of the edit, shown in History */
 } Operation;
 
 /* Array-based stack in a circular buffer: when full, the OLDEST item is

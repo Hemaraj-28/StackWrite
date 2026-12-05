@@ -3,43 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Smart Undo/Redo Editor</title>
+<title>StackWrite</title>
 <style>
- :root{--bg:#0f1220;--card:#181c2e;--line:#2a3050;--ink:#e8eaf6;--dim:#9097b8;--undo:#7c8cff;--redo:#34d3a6;--bad:#ff7b86}
- *{box-sizing:border-box} body{margin:0;padding:28px 16px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
- main{max-width:1100px;margin:auto}
+ :root{--bg:#f4f5fb;--card:#fff;--soft:#eef0f8;--line:#dfe2ee;--ink:#171a2b;--dim:#646b89;--undo:#4f5fe8;--redo:#0a8f6a;--bad:#c62f3d;--on:#fff}
+ :root[data-theme=dark]{--bg:#0c0f1d;--card:#151929;--soft:#1e2338;--line:#2a3050;--ink:#e8eaf6;--dim:#9097b8;--undo:#8b99ff;--redo:#34d3a6;--bad:#ff7b86;--on:#0c0f1d;color-scheme:dark}
+ *{box-sizing:border-box} body{margin:0;padding:24px 16px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+ main{max-width:1180px;margin:auto}
  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
- h1{margin:0;font-size:26px} header p{margin:4px 0 0;color:var(--dim)}
+ .brand{display:flex;gap:12px;align-items:center} h1{margin:0;font-size:24px} header p{margin:2px 0 0;color:var(--dim)}
+ .logo{width:42px;height:42px;display:grid;gap:4px;align-content:center;padding:9px;border-radius:12px;background:var(--undo)}
+ .logo i{height:5px;border-radius:3px;background:var(--on)}
+ .right{display:flex;gap:8px;align-items:center}
  #conn{padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:13px}
  #conn.on{color:var(--redo);border-color:var(--redo)} #conn.off{color:var(--bad);border-color:var(--bad)}
- #banner{margin-top:16px;padding:14px 16px;border:1px solid var(--bad);border-radius:10px;line-height:1.6}
- .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:20px}
- @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}}
- .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+ #banner{margin-top:16px;padding:14px;border:1px solid var(--bad);border-radius:10px}
+ .layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-top:20px;align-items:start}
+ @media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 8px 24px #0000000d}
  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
- button{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#222842;color:var(--ink);font:inherit;cursor:pointer}
- button:hover:not(:disabled){filter:brightness(1.25)} button:disabled{opacity:.35;cursor:default}
- #undo{background:var(--undo);color:#0f1220;font-weight:600} #redo{background:var(--redo);color:#0f1220;font-weight:600}
- textarea{width:100%;height:380px;resize:vertical;padding:16px;border:1px solid var(--line);border-radius:10px;background:#11152a;color:var(--ink);font:16px/1.6 ui-monospace,Consolas,monospace}
- textarea:focus{outline:2px solid var(--undo)}
- .foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--dim);font-size:13px}
- #status{color:var(--bad)}
- .stacks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-content:start}
- h2{font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between}
- #uh{color:var(--undo)} #rh{color:var(--redo)}
- ol{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
- li{padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;animation:drop .25s}
- li small{display:block;color:var(--dim);margin-bottom:3px} li:first-child{border-color:var(--c)}
- li.empty{border:1px dashed var(--line);color:var(--dim);text-align:center;animation:none}
- @keyframes drop{from{opacity:0;transform:translateY(-8px)}}
- @media(prefers-reduced-motion:reduce){li{animation:none}}
+ button,input{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 14px;background:var(--soft)}
+ button{cursor:pointer} button:hover:not(:disabled){border-color:var(--undo)} button:disabled{opacity:.4;cursor:default}
+ [hidden]{display:none!important}
+ :focus-visible{outline:2px solid var(--undo);outline-offset:1px}
+ #undo{background:var(--undo);color:var(--on)} #redo{background:var(--redo);color:var(--on)}
+ .find input{flex:1;min-width:0;width:120px;background:var(--card)}
+ textarea{width:100%;height:420px;resize:vertical;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:16px/1.7 ui-monospace,Consolas,monospace}
+ .foot{display:flex;justify-content:space-between;gap:12px;color:var(--dim);font-size:13px;margin-top:8px} #status{color:var(--bad)}
+ .tabs{display:flex;gap:6px;margin-bottom:12px} .tabs button{flex:1}
+ .tabs button[aria-selected=true]{border-color:var(--undo);color:var(--undo);font-weight:600}
+ ol{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto}
+ li{margin-bottom:6px;overflow-wrap:anywhere;white-space:pre-wrap}
+ li button,li .item{display:block;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font:13px ui-monospace,Consolas,monospace}
+ li small{display:block;color:var(--dim);margin-bottom:3px;font-family:system-ui,sans-serif}
+ li.now button{border:2px solid var(--undo);opacity:1} li.future button{border-style:dashed;color:var(--dim)}
+ li.empty{color:var(--dim);text-align:center;padding:10px}
+ .stacks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ h2{font-size:14px;margin:0 0 8px} #uh{color:var(--undo)} #rh{color:var(--redo)}
 </style>
 </head>
 <body>
 <main>
  <header>
-  <div><h1>Smart Undo/Redo Editor</h1><p>A text editor powered by two stacks written in C</p></div>
-  <span id="conn" role="status">Connecting...</span>
+  <div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+   <div><h1>StackWrite</h1><p>Smart undo and redo, powered by stacks in C</p></div></div>
+  <div class="right"><span id="conn" role="status">Connecting...</span><button id="theme">Theme</button></div>
  </header>
  <div id="banner" hidden></div>
  <div class="layout">
@@ -50,12 +57,24 @@
     <button id="fresh">New</button>
     <button id="save">Download .txt</button>
    </div>
-   <textarea id="doc" aria-label="Document" placeholder="Start typing. Each word or pause becomes one step on the undo stack." spellcheck="false" disabled></textarea>
+   <div class="bar find">
+    <input id="find" placeholder="Find" aria-label="Find">
+    <input id="with" placeholder="Replace with" aria-label="Replace with">
+    <button id="replace">Replace all</button>
+   </div>
+   <textarea id="doc" aria-label="Document" placeholder="Start typing..." spellcheck="false" disabled></textarea>
    <div class="foot"><span id="status" role="alert"></span><span id="count"></span></div>
   </div>
-  <div class="stacks">
-   <section class="card" style="--c:var(--undo)"><h2 id="uh">Undo stack</h2><ol id="ul"></ol></section>
-   <section class="card" style="--c:var(--redo)"><h2 id="rh">Redo stack</h2><ol id="rl"></ol></section>
+  <div class="card">
+   <div class="tabs" role="tablist">
+    <button role="tab" id="th" aria-selected="true">History</button>
+    <button role="tab" id="ts" aria-selected="false">Stacks</button>
+   </div>
+   <ol id="hist"></ol>
+   <div class="stacks" id="stacks" hidden>
+    <section><h2 id="uh">Undo stack</h2><ol id="ul"></ol></section>
+    <section><h2 id="rh">Redo stack</h2><ol id="rl"></ol></section>
+   </div>
   </div>
  </div>
 </main>
@@ -93,23 +112,34 @@ function count() {
   $('count').textContent = `${words} words | ${enc.encode(doc.value).length} / 16384 bytes`;
 }
 
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const q = t => JSON.stringify(t);
+const kind = op => !op.removed ? 'Inserted' : !op.inserted ? 'Deleted' : 'Replaced';
+const what = op => !op.removed ? q(op.inserted) : !op.inserted ? q(op.removed) : `${q(op.removed)} -> ${q(op.inserted)}`;
+const time = op => new Date(op.t * 1000).toLocaleTimeString();
+const empty = text => el('li', { className: 'empty', textContent: text });
+
 function render(state) {
   server = state.text;
-  const show = (list, head, name, items) => {
-    $(head).replaceChildren(name, Object.assign(document.createElement('span'), { textContent: items.length }));
-    const rows = items.map((op, i) => {
-      const li = document.createElement('li');
-      const q = t => JSON.stringify(t);
-      const kind = !op.removed ? 'Insert' : !op.inserted ? 'Delete' : 'Replace';
-      li.append(Object.assign(document.createElement('small'), { textContent: `${i ? '' : 'TOP | '}${kind} at ${op.pos}` }),
-        kind === 'Insert' ? q(op.inserted) : kind === 'Delete' ? q(op.removed) : `${q(op.removed)} -> ${q(op.inserted)}`);
-      return li;
-    });
-    if (!rows.length) rows.push(Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Empty' }));
-    $(list).replaceChildren(...rows);
-  };
-  show('ul', 'uh', 'Undo stack', state.undo);
-  show('rl', 'rh', 'Redo stack', state.redo);
+  for (const [list, head, name, items] of [['ul', 'uh', 'Undo', state.undo], ['rl', 'rh', 'Redo', state.redo]]) {
+    $(head).textContent = `${name} stack (${items.length})`;
+    $(list).replaceChildren(...(items.length ? items.map((op, i) => el('li', {}, el('div', { className: 'item' },
+      el('small', { textContent: `${i ? '' : 'TOP | '}${kind(op)} at ${op.pos}` }), what(op)))) : [empty('Empty')]));
+  }
+  // Timeline, newest first. Version n means n entries on the undo stack.
+  const ops = [...state.undo].reverse().concat(state.redo);
+  const now = state.undo.length;
+  const rows = [];
+  for (let n = ops.length; n >= 0; n--) {
+    const op = ops[n - 1];
+    const label = op ? `Version ${n} | ${time(op)}${n === now ? ' | CURRENT' : n > now ? ' | undone' : ''}`
+                     : `Starting point${now ? '' : ' | CURRENT'}`;
+    const btn = el('button', { disabled: n === now }, el('small', { textContent: label }),
+                   op ? `${kind(op)} ${what(op)}` : 'Before the changes above');
+    btn.onclick = () => history(`jump?to=${n}`);
+    rows.push(el('li', { className: n === now ? 'now' : n > now ? 'future' : '' }, btn));
+  }
+  $('hist').replaceChildren(...(ops.length ? rows : [empty('No changes yet. Start typing.')]));
   $('undo').disabled = !state.undo.length && doc.value === server;
   $('redo').disabled = !state.redo.length;
   count();
@@ -186,6 +216,33 @@ document.addEventListener('keydown', e => {
   if (k === 'z') { e.preventDefault(); history(e.shiftKey ? 'redo' : 'undo'); }
   if (k === 'y') { e.preventDefault(); history('redo'); }
 });
+$('replace').onclick = () => {
+  const find = $('find').value;
+  const n = find ? doc.value.split(find).length - 1 : 0;
+  if (!n) { $('status').textContent = find ? 'No matches found' : 'Enter text to find'; return; }
+  enqueue(async () => {
+    await flush();                         // keep earlier typing as its own step
+    doc.value = doc.value.split(find).join($('with').value);
+    await flush();                         // the whole replacement is one step
+  });
+};
+
+for (const [tab, history_] of [['th', true], ['ts', false]]) $(tab).onclick = () => {
+  $('hist').hidden = !history_;
+  $('stacks').hidden = history_;
+  $('th').setAttribute('aria-selected', history_);
+  $('ts').setAttribute('aria-selected', !history_);
+};
+
+function theme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('theme', t); } catch {}
+}
+let saved;
+try { saved = localStorage.getItem('theme'); } catch {}
+theme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('theme').onclick = () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
 function online(ok) {
   $('conn').textContent = ok ? 'C backend connected' : 'C backend not running';
   $('conn').className = ok ? 'on' : 'off';
@@ -193,11 +250,11 @@ function online(ok) {
 }
 
 async function start() {
-  for (const id of ['undo', 'redo', 'fresh', 'save']) $(id).disabled = true;
+  for (const id of ['undo', 'redo', 'fresh', 'save', 'replace']) $(id).disabled = true;
   try {
     const { state } = await call('state');
     doc.value = state.text;
-    doc.disabled = $('fresh').disabled = $('save').disabled = false;
+    doc.disabled = $('fresh').disabled = $('save').disabled = $('replace').disabled = false;
     render(state);
     online(true);
     doc.focus();

@@ -17,4 +17,6 @@ void editor_free(Editor *e);
 int editor_edit(Editor *e, size_t pos, size_t del, const char *ins, size_t ilen);
 int editor_undo(Editor *e);   /* -1 if nothing to undo */
 int editor_redo(Editor *e);   /* -1 if nothing to redo */
+/* Move through history until the undo stack holds `n` entries. */
+int editor_jump(Editor *e, size_t n);   /* -1 if there is no such version */
 #endif

@@ -80,12 +80,12 @@ static void json_str(Buf *b, const char *s, size_t max) {
 }
 
 static void json_stack(Buf *b, const Stack *s) {
-    char num[32];
+    char num[80];
     puts_(b, "[");
     for (int d = 0; d < s->size; d++) {          /* top first */
         Operation *op = stack_peek(s, d);
         if (d) puts_(b, ",");
-        snprintf(num, sizeof num, "{\"pos\":%zu,\"removed\":", op->pos);
+        snprintf(num, sizeof num, "{\"t\":%ld,\"pos\":%zu,\"removed\":", op->when, op->pos);
         puts_(b, num);
         json_str(b, op->removed, 24);
         puts_(b, ",\"inserted\":");
@@ -220,6 +220,10 @@ static void handle(int fd) {
         editor_undo(e);
     } else if (strcmp(url, "/api/redo") == 0) {
         editor_redo(e);
+    } else if (strcmp(url, "/api/jump") == 0) {
+        size_t to;
+        if (!num_param(query, "to", &to)) { error(fd, "400 Bad Request"); return; }
+        if (editor_jump(e, to) != 0) status = "409 Conflict";
     } else {
         error(fd, "404 Not Found"); return;
     }

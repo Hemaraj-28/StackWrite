@@ -30,6 +30,11 @@ int main(void) {
     while (editor_redo(&e) == 0) {}
     assert(e.len == strlen("Hello World!") + STACK_CAP + 20);
 
+    size_t full = e.len;
+    assert(editor_jump(&e, 0) == 0 && e.undo.size == 0 && e.redo.size == STACK_CAP);
+    assert(editor_jump(&e, STACK_CAP) == 0 && e.len == full);
+    assert(editor_jump(&e, STACK_CAP + 1) == -1 && e.len == full);
+
     editor_free(&e);
     puts("All tests passed");
     return 0;

@@ -55,3 +55,10 @@ int editor_redo(Editor *e) {
     stack_push(&e->undo, op);
     return 0;
 }
+
+int editor_jump(Editor *e, size_t n) {
+    if (n > (size_t)(e->undo.size + e->redo.size)) return -1;
+    while ((size_t)e->undo.size > n) editor_undo(e);
+    while ((size_t)e->undo.size < n) editor_redo(e);
+    return 0;
+}

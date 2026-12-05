@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "stack.h"
 
 static char *copy(const char *s, size_t n) {
@@ -15,6 +16,7 @@ Operation *op_new(size_t pos, const char *rem, size_t rlen,
     Operation *op = malloc(sizeof *op);
     if (!op) return NULL;
     op->pos = pos;
+    op->when = (long)time(NULL);
     op->removed = copy(rem, rlen);
     op->inserted = copy(ins, ilen);
     if (!op->removed || !op->inserted) { op_free(op); return NULL; }
