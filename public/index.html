@@ -260,7 +260,7 @@ async function start() {
     doc.focus();
   } catch {
     online(false);
-    $('banner').textContent = 'Cannot reach the C server. If you are using the live site, wait a minute and refresh. If you are running it locally, start it with "make run" or run.bat and open http://localhost:8080 (Live Server will not work).';
+    $('banner').textContent = 'Cannot reach the server. It may be waking up: wait a minute, then refresh the page.';
   }
 }
 start();
