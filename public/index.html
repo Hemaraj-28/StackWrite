@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Undo/Redo Editor</title>
+<style>
+ :root{--bg:#0f1220;--card:#181c2e;--line:#2a3050;--ink:#e8eaf6;--dim:#9097b8;--undo:#7c8cff;--redo:#34d3a6;--bad:#ff7b86}
+ *{box-sizing:border-box} body{margin:0;padding:28px 16px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+ main{max-width:1100px;margin:auto}
+ header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+ h1{margin:0;font-size:26px} header p{margin:4px 0 0;color:var(--dim)}
+ #conn{padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-size:13px}
+ #conn.on{color:var(--redo);border-color:var(--redo)} #conn.off{color:var(--bad);border-color:var(--bad)}
+ #banner{margin-top:16px;padding:14px 16px;border:1px solid var(--bad);border-radius:10px;line-height:1.6}
+ .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:20px}
+ @media(max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+ .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+ button{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#222842;color:var(--ink);font:inherit;cursor:pointer}
+ button:hover:not(:disabled){filter:brightness(1.25)} button:disabled{opacity:.35;cursor:default}
+ #undo{background:var(--undo);color:#0f1220;font-weight:600} #redo{background:var(--redo);color:#0f1220;font-weight:600}
+ textarea{width:100%;height:380px;resize:vertical;padding:16px;border:1px solid var(--line);border-radius:10px;background:#11152a;color:var(--ink);font:16px/1.6 ui-monospace,Consolas,monospace}
+ textarea:focus{outline:2px solid var(--undo)}
+ .foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--dim);font-size:13px}
+ #status{color:var(--bad)}
+ .stacks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-content:start}
+ h2{font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between}
+ #uh{color:var(--undo)} #rh{color:var(--redo)}
+ ol{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+ li{padding:8px 10px;margin-bottom:6px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;animation:drop .25s}
+ li small{display:block;color:var(--dim);margin-bottom:3px} li:first-child{border-color:var(--c)}
+ li.empty{border:1px dashed var(--line);color:var(--dim);text-align:center;animation:none}
+ @keyframes drop{from{opacity:0;transform:translateY(-8px)}}
+ @media(prefers-reduced-motion:reduce){li{animation:none}}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <div><h1>Smart Undo/Redo Editor</h1><p>A text editor powered by two stacks written in C</p></div>
+  <span id="conn" role="status">Connecting...</span>
+ </header>
+ <div id="banner" hidden></div>
+ <div class="layout">
+  <div class="card">
+   <div class="bar">
+    <button id="undo" title="Ctrl+Z">&#8630; Undo</button>
+    <button id="redo" title="Ctrl+Y">Redo &#8631;</button>
+    <button id="fresh">New</button>
+    <button id="save">Download .txt</button>
+   </div>
+   <textarea id="doc" aria-label="Document" placeholder="Start typing. Each word or pause becomes one step on the undo stack." spellcheck="false" disabled></textarea>
+   <div class="foot"><span id="status" role="alert"></span><span id="count"></span></div>
+  </div>
+  <div class="stacks">
+   <section class="card" style="--c:var(--undo)"><h2 id="uh">Undo stack</h2><ol id="ul"></ol></section>
+   <section class="card" style="--c:var(--redo)"><h2 id="rh">Redo stack</h2><ol id="rl"></ol></section>
+  </div>
+ </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const doc = $('doc'), enc = new TextEncoder(), dec = new TextDecoder();
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+let sid;
+try { sid = sessionStorage.getItem('sid'); } catch {}
+const keep = () => { try { sessionStorage.setItem('sid', sid); } catch {} };
+sid = sid || newId(); keep();
+let server = '';               // text the backend currently holds
+let timer, queue = Promise.resolve();
+
+// Smallest single replacement turning a into b, in UTF-8 byte offsets.
+function diff(a, b) {
+  const x = enc.encode(a), y = enc.encode(b);
+  const cont = (s, i) => i < s.length && (s[i] & 0xC0) === 0x80;
+  let p = 0, s = 0;
+  while (p < x.length && p < y.length && x[p] === y[p]) p++;
+  while (p > 0 && (cont(x, p) || cont(y, p))) p--;
+  while (s < x.length - p && s < y.length - p && x[x.length-1-s] === y[y.length-1-s]) s++;
+  while (s > 0 && cont(x, x.length - s)) s--;
+  return { pos: p, del: x.length - p - s, ins: dec.decode(y.slice(p, y.length - s)), base: x.length };
+}
+
+async function call(path, method = 'GET', body) {
+  const res = await fetch(`/api/${path}${path.includes('?') ? '&' : '?'}sid=${sid}`, { method, body });
+  if (!res.ok && res.status !== 409) throw new Error(res.status === 413 ? 'Text too large (16 KB max)' : 'Server error ' + res.status);
+  return { conflict: res.status === 409, state: await res.json() };
+}
+
+function count() {
+  const words = (doc.value.match(/\S+/g) || []).length;
+  $('count').textContent = `${words} words | ${enc.encode(doc.value).length} / 16384 bytes`;
+}
+
+function render(state) {
+  server = state.text;
+  const show = (list, head, name, items) => {
+    $(head).replaceChildren(name, Object.assign(document.createElement('span'), { textContent: items.length }));
+    const rows = items.map((op, i) => {
+      const li = document.createElement('li');
+      const q = t => JSON.stringify(t);
+      const kind = !op.removed ? 'Insert' : !op.inserted ? 'Delete' : 'Replace';
+      li.append(Object.assign(document.createElement('small'), { textContent: `${i ? '' : 'TOP | '}${kind} at ${op.pos}` }),
+        kind === 'Insert' ? q(op.inserted) : kind === 'Delete' ? q(op.removed) : `${q(op.removed)} -> ${q(op.inserted)}`);
+      return li;
+    });
+    if (!rows.length) rows.push(Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Empty' }));
+    $(list).replaceChildren(...rows);
+  };
+  show('ul', 'uh', 'Undo stack', state.undo);
+  show('rl', 'rh', 'Redo stack', state.redo);
+  $('undo').disabled = !state.undo.length && doc.value === server;
+  $('redo').disabled = !state.redo.length;
+  count();
+}
+
+// Send pending typing as one operation.
+async function flush() {
+  clearTimeout(timer);
+  const text = doc.value;
+  if (text === server) return;
+  const send = () => {
+    const d = diff(server, text);
+    return call(`edit?pos=${d.pos}&del=${d.del}&base=${d.base}`, 'POST', d.ins);
+  };
+  let r = await send();
+  if (r.conflict) { render(r.state); r = await send(); }   // e.g. server restarted
+  if (r.conflict) throw new Error('Edit rejected (16 KB max)');
+  render(r.state);
+}
+
+// Run requests strictly one after another.
+function enqueue(job) {
+  queue = queue.then(job).then(() => $('status').textContent = '')
+               .catch(e => $('status').textContent = e.message);
+}
+
+function history(action) {
+  enqueue(async () => {
+    doc.readOnly = true;
+    try {
+      await flush();
+      const { state } = await call(action, 'POST');
+      doc.value = state.text;
+      render(state);
+    } finally { doc.readOnly = false; doc.focus(); }
+  });
+}
+
+doc.addEventListener('input', e => {
+  $('undo').disabled = false;
+  count();
+  clearTimeout(timer);
+  // Paste, cut, or the end of a word: commit now. Otherwise after a pause.
+  if (/Paste|Cut|Drop/.test(e.inputType) || /\s$/.test(doc.value.slice(0, doc.selectionStart))) enqueue(flush);
+  else timer = setTimeout(() => enqueue(flush), 600);
+});
+// Route the browser's own undo/redo menu items to our stacks.
+doc.addEventListener('beforeinput', e => {
+  if (e.inputType === 'historyUndo') { e.preventDefault(); history('undo'); }
+  if (e.inputType === 'historyRedo') { e.preventDefault(); history('redo'); }
+});
+$('fresh').onclick = () => {
+  if (doc.value && !confirm('Clear the document and its history?')) return;
+  clearTimeout(timer);
+  enqueue(async () => {
+    sid = newId(); keep();
+    doc.value = '';
+    render((await call('state')).state);
+    doc.focus();
+  });
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([doc.value], { type: 'text/plain' }));
+  a.download = 'document.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('undo').onclick = () => history('undo');
+$('redo').onclick = () => history('redo');
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { e.preventDefault(); history(e.shiftKey ? 'redo' : 'undo'); }
+  if (k === 'y') { e.preventDefault(); history('redo'); }
+});
+function online(ok) {
+  $('conn').textContent = ok ? 'C backend connected' : 'C backend not running';
+  $('conn').className = ok ? 'on' : 'off';
+  $('banner').hidden = ok;
+}
+
+async function start() {
+  for (const id of ['undo', 'redo', 'fresh', 'save']) $(id).disabled = true;
+  try {
+    const { state } = await call('state');
+    doc.value = state.text;
+    doc.disabled = $('fresh').disabled = $('save').disabled = false;
+    render(state);
+    online(true);
+    doc.focus();
+  } catch {
+    online(false);
+    $('banner').textContent = 'This page needs the C server. Live Server cannot run it. In the project folder, run run.bat (Windows) or "make run" (Linux/macOS), then open http://localhost:8080';
+  }
+}
+start();
+</script>
+</body>
+</html>
