@@ -2,7 +2,10 @@
 
 **A smart undo/redo text editor powered by two stacks written in C.**
 
-Live demo: https://smart-undo-redo.onrender.com
+## [Open StackWrite](https://smart-undo-redo.onrender.com)
+
+https://smart-undo-redo.onrender.com
+
 (The free server sleeps when idle, so the first load can take 50 seconds or more.)
 
 Built for the DSA Data Quest hackathon, topic *Stacks: Concepts and Applications*.
@@ -64,24 +67,21 @@ Positions and lengths are in bytes (UTF-8).
     Dockerfile       container build
     render.yaml      Render deployment settings
 
-## Run locally
-The page needs the C server, so opening it with Live Server will not work.
+## Use it
+1. Open https://smart-undo-redo.onrender.com. Nothing needs to be installed.
+2. Wait for **C backend connected** at the top.
+3. Type a few words, then try **Undo**, **Redo** and the **History** tab.
 
-Linux, macOS, WSL or GitHub Codespaces:
+## Test the code
+In GitHub Codespaces or a Linux terminal:
 
     make test
-    make run
-
-Windows with GCC (MinGW-w64):
-
-    .\run.bat
-
-Then open http://localhost:8080.
 
 ## Deploy
 1. Push this repository to GitHub.
 2. On Render, choose **New > Blueprint** and select the repository.
 3. Apply. Render builds the `Dockerfile` and gives you a public URL.
+4. Later commits to `main` redeploy the site automatically.
 
 ## Limitations
 - History is kept in memory and is lost when the server restarts.

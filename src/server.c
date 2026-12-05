@@ -270,7 +270,7 @@ int main(void) {
     }
 
     for (int i = 0; i < SESSIONS; i++) editor_init(&sessions[i].ed);
-    printf("Open http://localhost:%d in your browser (Ctrl+C to stop)\n", port);
+    printf("StackWrite server listening on port %d\n", port);
     fflush(stdout);
 
     /* Browsers open spare connections that stay silent. select() lets us
